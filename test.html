@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>摄像头测试</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            background: #f0f0f0;
+        }
+        h1 {
+            color: #333;
+        }
+        .video-container {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .video-wrapper {
+            text-align: center;
+        }
+        video {
+            border: 3px solid #333;
+            border-radius: 10px;
+            max-width: 100%;
+        }
+        .status {
+            margin-top: 10px;
+            padding: 10px 20px;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+        .success {
+            background: #d4edda;
+            color: #155724;
+        }
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        .info {
+            background: #d1ecf1;
+            color: #0c5460;
+        }
+        button {
+            margin-top: 20px;
+            padding: 10px 30px;
+            font-size: 16px;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+    </style>
+</head>
+<body>
+    <h1>摄像头测试页面</h1>
+    <button id="startBtn">启动摄像头</button>
+    <div id="status" class="status info">点击按钮启动摄像头</div>
+    
+    <div class="video-container">
+        <div class="video-wrapper">
+            <h3>原始视频</h3>
+            <video id="originalVideo" autoplay playsinline width="640" height="480"></video>
+        </div>
+        <div class="video-wrapper">
+            <h3>镜像视频</h3>
+            <video id="mirroredVideo" autoplay playsinline width="640" height="480" style="transform: scaleX(-1);"></video>
+        </div>
+    </div>
+    
+    <script>
+        const startBtn = document.getElementById('startBtn');
+        const originalVideo = document.getElementById('originalVideo');
+        const mirroredVideo = document.getElementById('mirroredVideo');
+        const statusDiv = document.getElementById('status');
+        
+        startBtn.addEventListener('click', async () => {
+            try {
+                statusDiv.textContent = '正在请求摄像头权限...';
+                statusDiv.className = 'status info';
+                
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: {
+                        width: { ideal: 1280 },
+                        height: { ideal: 720 },
+                        facingMode: 'user'
+                    }
+                });
+                
+                originalVideo.srcObject = stream;
+                mirroredVideo.srcObject = stream;
+                
+                originalVideo.onloadedmetadata = () => {
+                    statusDiv.textContent = `摄像头成功启动！分辨率: ${originalVideo.videoWidth}x${originalVideo.videoHeight}`;
+                    statusDiv.className = 'status success';
+                };
+                
+                startBtn.disabled = true;
+                startBtn.textContent = '摄像头已启动';
+                
+            } catch (error) {
+                console.error('摄像头错误:', error);
+                statusDiv.textContent = `摄像头启动失败: ${error.message}`;
+                statusDiv.className = 'status error';
+                
+                if (error.name === 'NotAllowedError') {
+                    statusDiv.textContent += ' (请在浏览器设置中允许摄像头访问)';
+                } else if (error.name === 'NotFoundError') {
+                    statusDiv.textContent += ' (未找到摄像头设备)';
+                } else if (error.name === 'NotReadableError') {
+                    statusDiv.textContent += ' (摄像头可能被其他应用占用)';
+                }
+            }
+        });
+    </script>
+</body>
+</html>
