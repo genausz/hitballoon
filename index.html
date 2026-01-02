@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>手部碰碰球 - 手势控制游戏</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="app">
+        <!-- 视频元素（隐藏，用于面部检测） -->
+        <video id="video" autoplay playsinline style="display: none;"></video>
+        
+        <!-- 游戏画布 -->
+        <canvas id="gameCanvas"></canvas>
+        
+        <!-- 开始屏幕 -->
+        <div id="startScreen" class="screen">
+            <div class="content">
+                <h1>🎈 手部碰碰球</h1>
+                <p class="instructions">
+                    使用你的手来控制游戏！<br>
+                    移动食指指尖去触碰气球和泡泡获取分数
+                </p>
+                <div class="rules">
+                    <div class="rule-item">
+                        <span class="icon">🎈</span>
+                        <span>气球：+10分</span>
+                    </div>
+                    <div class="rule-item">
+                        <span class="icon">🫧</span>
+                        <span>泡泡：+5分</span>
+                    </div>
+                    <div class="rule-item">
+                        <span class="icon">💣</span>
+                        <span>炸弹：-20分</span>
+                    </div>
+                </div>
+                <button id="startBtn" class="btn primary">开始游戏</button>
+                <p class="note">⚠️ 需要摄像头权限才能游玩</p>
+            </div>
+        </div>
+        
+        <!-- 游戏界面 -->
+        <div id="gameScreen" class="screen" style="display: none;">
+            <div class="game-info">
+                <div class="score-display">
+                    <span class="label">分数</span>
+                    <span id="score" class="value">0</span>
+                </div>
+                <div class="timer-display">
+                    <span class="label">时间</span>
+                    <span id="timer" class="value">60</span>
+                </div>
+                <button id="pauseBtn" class="btn small">暂停</button>
+            </div>
+        </div>
+        
+        <!-- 暂停屏幕 -->
+        <div id="pauseScreen" class="screen overlay" style="display: none;">
+            <div class="content">
+                <h2>游戏暂停</h2>
+                <button id="resumeBtn" class="btn primary">继续游戏</button>
+                <button id="restartBtn" class="btn secondary">重新开始</button>
+            </div>
+        </div>
+        
+        <!-- 结束屏幕 -->
+        <div id="endScreen" class="screen overlay" style="display: none;">
+            <div class="content">
+                <h2>游戏结束！</h2>
+                <div class="final-score">
+                    <span class="label">最终分数</span>
+                    <span id="finalScore" class="value">0</span>
+                </div>
+                <p id="scoreMessage" class="message"></p>
+                <button id="playAgainBtn" class="btn primary">再玩一次</button>
+            </div>
+        </div>
+        
+        <!-- 加载提示 -->
+        <div id="loadingScreen" class="screen overlay" style="display: none;">
+            <div class="content">
+                <div class="spinner"></div>
+                <p>正在加载模型...</p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- MediaPipe 库 -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+
+    <!-- 加载状态检测 -->
+    <script>
+        window.addEventListener('load', function() {
+            if (typeof Hands === 'undefined') {
+                console.error('MediaPipe Hands 未能加载');
+                alert('MediaPipe 库加载失败，请检查网络连接或刷新页面重试');
+            } else {
+                console.log('MediaPipe Hands 加载成功');
+            }
+        });
+    </script>
+    
+    <!-- 游戏逻辑 -->
+    <script src="game.js"></script>
+</body>
+</html>

@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MediaPipe 加载测试</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            background: #f0f0f0;
+        }
+        .status {
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 5px;
+        }
+        .success {
+            background: #d4edda;
+            color: #155724;
+        }
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        .info {
+            background: #d1ecf1;
+            color: #0c5460;
+        }
+        .loading {
+            background: #fff3cd;
+            color: #856404;
+        }
+        video {
+            border: 2px solid #333;
+            margin-top: 20px;
+        }
+        .console {
+            background: #1e1e1e;
+            color: #00ff00;
+            padding: 15px;
+            border-radius: 5px;
+            font-family: monospace;
+            max-height: 300px;
+            overflow-y: auto;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <h1>MediaPipe 加载测试</h1>
+    
+    <div id="mediapipeStatus" class="status loading">
+        正在检查 MediaPipe 库加载状态...
+    </div>
+    
+    <div id="modelStatus" class="status info" style="display: none;">
+        MediaPipe 已加载，点击下方按钮测试模型初始化
+    </div>
+    
+    <button id="testBtn" style="margin-top: 20px; padding: 10px 30px; font-size: 16px; display: none;">
+        测试模型初始化
+    </button>
+    
+    <div id="detectionStatus" class="status info" style="display: none; margin-top: 20px;">
+        模型初始化中...
+    </div>
+    
+    <video id="video" width="640" height="480" style="display: none;"></video>
+    
+    <div class="console" id="console">
+        <div>等待日志...</div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_detection/face_detection.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+
+    <script>
+        const consoleDiv = document.getElementById('console');
+        const mediapipeStatus = document.getElementById('mediapipeStatus');
+        const modelStatus = document.getElementById('modelStatus');
+        const detectionStatus = document.getElementById('detectionStatus');
+        const testBtn = document.getElementById('testBtn');
+        const video = document.getElementById('video');
+        
+        function log(message) {
+            const time = new Date().toLocaleTimeString();
+            const div = document.createElement('div');
+            div.textContent = `[${time}] ${message}`;
+            consoleDiv.appendChild(div);
+            consoleDiv.scrollTop = consoleDiv.scrollHeight;
+            console.log(message);
+        }
+        
+        // 检查 MediaPipe 是否加载
+        window.addEventListener('load', () => {
+            log('页面加载完成');
+            
+            setTimeout(() => {
+                if (typeof FaceDetection === 'undefined') {
+                    log('❌ MediaPipe Face Detection 未加载');
+                    mediapipeStatus.className = 'status error';
+                    mediapipeStatus.textContent = 'MediaPipe Face Detection 加载失败';
+                } else if (typeof Camera === 'undefined') {
+                    log('❌ MediaPipe Camera Utils 未加载');
+                    mediapipeStatus.className = 'status error';
+                    mediapipeStatus.textContent = 'MediaPipe Camera Utils 加载失败';
+                } else {
+                    log('✓ MediaPipe Face Detection 加载成功');
+                    log('✓ MediaPipe Camera Utils 加载成功');
+                    mediapipeStatus.className = 'status success';
+                    mediapipeStatus.textContent = 'MediaPipe 库加载成功';
+                    modelStatus.style.display = 'block';
+                    testBtn.style.display = 'inline-block';
+                }
+            }, 1000);
+        });
+        
+        testBtn.addEventListener('click', async () => {
+            testBtn.disabled = true;
+            testBtn.textContent = '测试中...';
+            detectionStatus.style.display = 'block';
+            detectionStatus.className = 'status loading';
+            detectionStatus.textContent = '正在初始化模型...';
+            
+            // 添加超时
+            const timeout = setTimeout(() => {
+                log('❌ 初始化超时（30秒）');
+                detectionStatus.className = 'status error';
+                detectionStatus.textContent = '初始化超时，可能是网络问题';
+                testBtn.textContent = '重试';
+                testBtn.disabled = false;
+            }, 30000);
+            
+            try {
+                log('开始初始化 FaceDetection 实例');
+                const faceDetection = new FaceDetection({
+                    locateFile: (file) => {
+                        const url = `https://cdn.jsdelivr.net/npm/@mediapipe/face_detection/${file}`;
+                        log(`加载模型文件: ${file}`);
+                        return url;
+                    }
+                });
+                
+                log('设置选项...');
+                faceDetection.setOptions({
+                    model: 'short',
+                    minDetectionConfidence: 0.5
+                });
+                
+                log('设置结果回调...');
+                faceDetection.onResults((results) => {
+                    clearTimeout(timeout);
+                    log(`检测结果: ${results.detections ? results.detections.length : 0} 个面部`);
+                });
+                
+                log('初始化摄像头（这将触发模型加载）...');
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: {
+                        width: { ideal: 640 },
+                        height: { ideal: 480 }
+                    }
+                });
+                
+                video.srcObject = stream;
+                video.style.display = 'block';
+                
+                log('✓ 模型初始化成功（摄像头启动时自动加载）');
+                clearTimeout(timeout);
+                detectionStatus.className = 'status success';
+                detectionStatus.textContent = '模型和摄像头初始化成功';
+                
+                testBtn.textContent = '测试面部检测';
+                testBtn.onclick = () => testFaceDetection(faceDetection);
+                testBtn.disabled = false;
+                
+            } catch (error) {
+                clearTimeout(timeout);
+                log(`❌ 初始化失败: ${error.message}`);
+                detectionStatus.className = 'status error';
+                detectionStatus.textContent = `初始化失败: ${error.message}`;
+                testBtn.textContent = '重试';
+                testBtn.disabled = false;
+            }
+        });
+        
+        async function testFaceDetection(faceDetection) {
+            testBtn.disabled = true;
+            log('开始面部检测...');
+            
+            try {
+                await faceDetection.send({ image: video });
+            } catch (error) {
+                log(`面部检测错误: ${error.message}`);
+            }
+            
+            testBtn.disabled = false;
+        }
+        
+        async function testCamera() {
+            testBtn.disabled = true;
+            detectionStatus.className = 'status loading';
+            detectionStatus.textContent = '正在启动摄像头...';
+            
+            try {
+                log('请求摄像头权限...');
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: {
+                        width: { ideal: 640 },
+                        height: { ideal: 480 }
+                    }
+                });
+                
+                video.srcObject = stream;
+                video.style.display = 'block';
+                
+                log('✓ 摄像头启动成功');
+                detectionStatus.className = 'status success';
+                detectionStatus.textContent = '摄像头启动成功，请查看视频画面';
+                
+            } catch (error) {
+                log(`❌ 摄像头启动失败: ${error.message}`);
+                detectionStatus.className = 'status error';
+                detectionStatus.textContent = `摄像头启动失败: ${error.message}`;
+                testBtn.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>
